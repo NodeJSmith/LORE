@@ -29,6 +29,10 @@ dependencies = [
     "argon2-cffi>=23.1",
 ]
 
+[project.optional-dependencies]
+# `[lore.llm] provider = "claude_code"`: Claude on a Claude Code login.
+claude-code = ["claude-agent-sdk>=0.2"]
+
 [project.scripts]
 lore = "lore.cli:app"
 

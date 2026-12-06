@@ -177,12 +177,18 @@ class LlmConfig(BaseModel):
     mode: a server-side URL chosen by users would reach the server's network.
     `max_output_tokens` (default 8192, 0 for none) caps each reply.
 
+    "claude_code" (local mode only): Claude through this machine's Claude
+    Code login, so a Claude subscription pays instead of an API key. Needs
+    the `claude` CLI logged in and the `claude-code` extra
+    (claude-agent-sdk). `model` and `fast_model` take the Claude ids above.
+
     In multi mode each user's own choice (Account settings) applies instead.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    provider: Literal["gemini", "anthropic", "openai", "openai_compatible"] = "gemini"
+    provider: Literal["gemini", "anthropic", "openai", "openai_compatible",
+                      "claude_code"] = "gemini"
     model: str = ""
     fast_model: str = ""
     gemini_paid: bool = False

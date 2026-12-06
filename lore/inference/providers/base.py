@@ -34,8 +34,11 @@ PROVIDERS = (GEMINI, ANTHROPIC, OPENAI)
 # Local mode only, never in PROVIDERS: a self-hosted server that speaks
 # OpenAI's chat completions (providers/openai_compatible.py).
 OPENAI_COMPATIBLE = "openai_compatible"
+# Local mode only, never in PROVIDERS: Claude through the machine's Claude
+# Code login (a subscription, no API key; providers/claude_code_model.py).
+CLAUDE_CODE = "claude_code"
 LABELS = {GEMINI: "Gemini", ANTHROPIC: "Claude", OPENAI: "OpenAI",
-          OPENAI_COMPATIBLE: "Local model"}
+          OPENAI_COMPATIBLE: "Local model", CLAUDE_CODE: "Claude (subscription)"}
 
 Model = TypeVar("Model", bound=BaseModel)
 

@@ -40,6 +40,7 @@ from lore.inference.key_scope import KeyRequired
 from lore.inference.providers import roles
 from lore.inference.providers.base import (
     ANTHROPIC,
+    CLAUDE_CODE,
     GEMINI,
     LABELS,
     OPENAI,
@@ -169,6 +170,10 @@ def credentials(config, explicit: str | None = None, *,
     if scope is None and not key_scope.multi_user_enabled() \
             and config.llm.provider != GEMINI:
         provider = config.llm.provider
+        if provider == CLAUDE_CODE:
+            # The machine's Claude Code login is the credential; no key.
+            return Credentials(provider, NO_KEY, config.llm.model or None,
+                               config.llm.fast_model or None)
         key = local_key(provider)
         if provider == OPENAI_COMPATIBLE:
             return Credentials(provider, key or NO_KEY, config.llm.model or None,
@@ -190,7 +195,7 @@ def model_for(creds: Credentials, site: str) -> str:
     role = roles.SITES[site].role
     chosen = (creds.fast_model if role == roles.FAST and creds.fast_model else None) \
         or creds.model
-    if creds.provider == ANTHROPIC:
+    if creds.provider in (ANTHROPIC, CLAUDE_CODE):
         chosen = chosen or roles.ANTHROPIC_DEFAULT
         if chosen not in roles.ANTHROPIC_MODELS:
             raise ValueError(f"{chosen!r} is not one of the Claude models LORE offers"
@@ -236,6 +241,13 @@ def _build_other(creds: Credentials, config, site: str) -> TextModel:
         from lore.inference.providers.anthropic_model import AnthropicTextModel
         return AnthropicTextModel(creds.key, model=model_for(creds, site),
                                   effort=effort_for(config, site))
+    if creds.provider == CLAUDE_CODE:
+        if key_scope.multi_user_enabled():
+            raise ValueError('[lore.llm] provider = "claude_code" is for a local install'
+                             " only: it runs on this machine's Claude Code login")
+        from lore.inference.providers.claude_code_model import ClaudeCodeTextModel
+        return ClaudeCodeTextModel(model=model_for(creds, site),
+                                   effort=effort_for(config, site))
     if creds.provider == OPENAI:
         from lore.inference.providers.openai_model import OpenAITextModel
         return OpenAITextModel(creds.key, model=model_for(creds, site))
