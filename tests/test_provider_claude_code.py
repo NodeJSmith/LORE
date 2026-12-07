@@ -14,6 +14,7 @@ from lore.inference.providers.base import (
     ProviderKeyError,
     ProviderOutputError,
     ProviderQuotaError,
+    ProviderRefusal,
 )
 from lore.inference.providers.claude_code_model import ClaudeCodeTextModel
 
@@ -86,6 +87,33 @@ async def test_error_results_map_to_lore_errors(message, error):
         await model.generate("hi")
     if error is ProviderQuotaError:
         assert raised.value.daily
+    await model.aclose()
+
+
+REFUSAL = ("API Error: Haiku 5.5 can't help with this. Start a new session to continue."
+           "\n\nLearn more: https://www.anthropic.com/legal/aup\n\nDetails: `[bio]`")
+
+
+async def test_a_refused_result_is_a_refusal_not_a_transport_error():
+    # A refusal is an unusable answer: extraction skips the passage. Read as a
+    # transport error, the job would wait and resend the same passage forever.
+    query, _ = _scripted(_result(text=REFUSAL, is_error=True))
+    model = ClaudeCodeTextModel(query=query, model="claude-haiku-5-5")
+    with pytest.raises(ProviderRefusal) as raised:
+        await model.generate_json("who?", Answer)
+    assert raised.value.category == "bio"
+    assert raised.value.model == "claude-haiku-5-5"
+    await model.aclose()
+
+
+async def test_a_refusal_raised_by_the_sdk_is_a_refusal():
+    async def query(*, prompt, options):
+        raise RuntimeError(f"Claude Code returned an error result: {REFUSAL}")
+        yield  # pragma: no cover - makes this an async generator
+
+    model = ClaudeCodeTextModel(query=query)
+    with pytest.raises(ProviderRefusal):
+        await model.generate("hi")
     await model.aclose()
 
 
