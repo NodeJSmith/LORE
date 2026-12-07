@@ -218,7 +218,7 @@ class _Embedder:
 
 
 def _gemini_config(tmp_path: Path) -> LoreConfig:
-    return _config(tmp_path).model_copy(update={"extraction_provider": "gemini"})
+    return _config(tmp_path).model_copy(update={"extraction_provider": "remote"})
 
 
 def _tier_factory(handler, made: list):

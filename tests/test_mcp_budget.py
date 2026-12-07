@@ -46,7 +46,7 @@ def live_config(tmp_path) -> LoreConfig:
     )
     return config.model_copy(update={
         "synthesis": config.synthesis.model_copy(
-            update={"provider": "gemini", "models": [FIRST, SECOND]}),
+            update={"provider": "remote", "models": [FIRST, SECOND]}),
     })
 
 
@@ -265,7 +265,7 @@ async def test_lore_search_works_on_a_v3_library_and_the_ledger_row_lands(tmp_pa
     config = build_store_triple(tmp_path, books=[("b1", "A Study in Scarlet")])
     config = config.model_copy(update={
         "synthesis": config.synthesis.model_copy(
-            update={"provider": "gemini", "models": [FIRST, SECOND]}),
+            update={"provider": "remote", "models": [FIRST, SECOND]}),
     })
     config.sqlite_path.unlink()
     _stamp_migrations_through(config.sqlite_path, 3)

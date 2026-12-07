@@ -1027,7 +1027,7 @@ def _check_synthesis_budget(config: LoreConfig) -> str | None:
     messages name the models it would use. Selection requests are still
     counted by the recorder.
     """
-    if config.synthesis.provider != "gemini":
+    if config.synthesis.provider != "remote":
         return None  # the local model spends no Gemini budget
     if not providers.on_gemini(config):
         # Claude, OpenAI or a paid Gemini plan: billed to the user, so no
@@ -1064,7 +1064,7 @@ def _build_models(config: LoreConfig) -> QueryModels:
     """
     api_key = None
     creds = None
-    if "gemini" in (config.selection.provider, config.synthesis.provider):
+    if "remote" in (config.selection.provider, config.synthesis.provider):
         # Multi mode: the bound user's provider and key, never the server's.
         # Local mode: [lore.llm]'s provider; Gemini's key from the environment
         # or the key file, as ever.

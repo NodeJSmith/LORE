@@ -6,11 +6,28 @@ import logging
 import os
 import tomllib
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    model_validator,
+)
 
 from lore.inference.gemini import DEFAULT_MODELS, LITE_MODELS
+
+
+def read_legacy_remote(value: object) -> object:
+    """A step's provider was once spelled "gemini" whatever [lore.llm] picked;
+    read that spelling as "remote" so older and upstream lore.toml files load."""
+    return "remote" if value == "gemini" else value
+
+
+# A model step's provider: "ollama" (local) or "remote" (the [lore.llm] model).
+StepProvider = Annotated[Literal["ollama", "remote"], BeforeValidator(read_legacy_remote)]
 
 
 class OllamaConfig(BaseModel):
@@ -27,7 +44,7 @@ class OllamaConfig(BaseModel):
 # `extraction_provider = "kaggle"` is refused with this message instead.
 KAGGLE_REMOVED = (
     'extraction_provider = "kaggle" is no longer supported (the Kaggle tier was'
-    ' removed). Set extraction_provider = "gemini" in lore.toml (the remote model'
+    ' removed). Set extraction_provider = "remote" in lore.toml (the remote model'
     ' [lore.llm] picks: Gemini, Claude or OpenAI) or "ollama" (fully local).'
 )
 
@@ -37,7 +54,7 @@ class ExtractionConfig(BaseModel):
     # 10: a unit stopped mid-way re-embeds whole on resume, and each chunk's
     # extraction is saved as it returns (lore/orchestrator/local.py).
     work_unit_size: int = 10
-    # The cascade for `extraction_provider = "gemini"` on Gemini. Lite only:
+    # The cascade for `extraction_provider = "remote"` on Gemini. Lite only:
     # 500 requests/day each, and one chunk is one request. Measured on 22
     # chunks (extraction-eval-report.md), 3.1-flash-lite beat a local 7B on
     # relationship precision (81% vs 61%) and entity kinds (1 wrong vs 56).
@@ -101,9 +118,9 @@ class SynthesisConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    provider: Literal["ollama", "gemini"] = "ollama"
+    provider: StepProvider = "ollama"
     # Lite only by default: 500 requests/day each, where the Flash tier's
-    # 20/day is shared with `lore disambiguate`. Used only for "gemini".
+    # 20/day is shared with `lore disambiguate`. Used only for "remote".
     models: list[str] = Field(default_factory=lambda: list(LITE_MODELS))
 
 
@@ -123,7 +140,7 @@ class SelectionConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    provider: Literal["ollama", "gemini"] = "ollama"
+    provider: StepProvider = "ollama"
     models: list[str] = Field(default_factory=lambda: list(LITE_MODELS))
 
 
@@ -144,19 +161,18 @@ class AdjudicationConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    provider: Literal["ollama", "gemini"] = "ollama"
+    provider: StepProvider = "ollama"
     models: list[str] = Field(default_factory=lambda: list(LITE_MODELS))
 
 
 class LlmConfig(BaseModel):
-    """Which remote model provider the steps set to "gemini" run on (local mode).
+    """Which remote model provider the steps set to "remote" run on (local mode).
 
-    `provider` is "gemini" (the default: every step exactly as before),
-    "anthropic" (Claude) or "openai". The `[lore.<step>] provider = "gemini"`
-    settings keep meaning "this step runs on the remote model"; this section
-    picks the remote. Claude and OpenAI keys come from ANTHROPIC_API_KEY /
-    OPENAI_API_KEY or ~/.config/lore/anthropic.env / openai.env, never from
-    lore.toml.
+    `provider` is "gemini" (the default), "anthropic" (Claude), "openai",
+    "openai_compatible" or "claude_code". `[lore.<step>] provider = "remote"`
+    means "this step runs on the remote model"; this section picks which one.
+    Claude and OpenAI keys come from ANTHROPIC_API_KEY / OPENAI_API_KEY or
+    ~/.config/lore/anthropic.env / openai.env, never from lore.toml.
 
     `model`: Claude's model (default claude-sonnet-5-5; claude-opus-5-5 or
     claude-haiku-5-5 also work), or the OpenAI model id (required: LORE never
@@ -287,11 +303,13 @@ class LoreConfig(BaseModel):
     data_dir: Path = Path("data")
     # "ollama" (the default, like every other step's): fully local, zero
     # egress, so a checkout with no key still works.
-    # "gemini": each chunk's text goes to Google, one request per chunk;
+    # "remote": each chunk's text goes to the [lore.llm] model, one request
+    # per chunk;
     # embeddings stay local on Ollama.
     # "kaggle" is the removed tier: accepted only so an old lore.toml still
     # loads; extraction refuses it with KAGGLE_REMOVED.
-    extraction_provider: Literal["ollama", "gemini", "kaggle"] = "ollama"
+    extraction_provider: Annotated[Literal["ollama", "remote", "kaggle"],
+                                   BeforeValidator(read_legacy_remote)] = "ollama"
     ollama: OllamaConfig = Field(default_factory=OllamaConfig)
     extraction: ExtractionConfig = Field(default_factory=ExtractionConfig)
     disambiguation: DisambiguationConfig = Field(
@@ -462,7 +480,7 @@ def with_saved_llm(cfg: LoreConfig) -> LoreConfig:
 
     THE RULE: a local model saved in Settings overrides lore.toml's
     `[lore.llm]` and puts every model step on it (extraction_provider and
-    `[lore.selection|synthesis|adjudication] provider` become "gemini", which
+    `[lore.selection|synthesis|adjudication] provider` become "remote", which
     in lore.toml means "the [lore.llm] model"), like the lore.toml example in
     docs/guide.md. Removing it in Settings returns to lore.toml as written.
     Multi mode ignores the file: the provider is refused there."""
@@ -474,12 +492,12 @@ def with_saved_llm(cfg: LoreConfig) -> LoreConfig:
     saved = read_saved_llm(base.data_dir)
     if saved is None:
         return base
-    remote = {"provider": "gemini"}
+    remote = {"provider": "remote"}
     out = base.model_copy(update={
         "llm": base.llm.model_copy(update={
             "provider": "openai_compatible", "base_url": saved.base_url,
             "model": saved.model, "fast_model": saved.fast_model}),
-        "extraction_provider": "gemini",
+        "extraction_provider": "remote",
         "selection": base.selection.model_copy(update=remote),
         "synthesis": base.synthesis.model_copy(update=remote),
         "adjudication": base.adjudication.model_copy(update=remote),

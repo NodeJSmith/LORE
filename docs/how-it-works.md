@@ -26,7 +26,7 @@ questions from that graph with citations.
 
 | Model | Runs on | Used for |
 |---|---|---|
-| Gemini Flash Lite (3.1, then 3.5) | Google API, **opt-in in code, on in this project's `lore.toml`** | Extraction (`extraction_provider = "gemini"`), resolution yes/no calls (`[lore.adjudication]`), surname disambiguation, choosing a graph search (`[lore.selection]`) and answers (`[lore.synthesis]`) |
+| Gemini Flash Lite (3.1, then 3.5) | Google API, **opt-in in code, on in this project's `lore.toml`** | Extraction (`extraction_provider = "remote"`), resolution yes/no calls (`[lore.adjudication]`), surname disambiguation, choosing a graph search (`[lore.selection]`) and answers (`[lore.synthesis]`) |
 | nomic-embed-text v1.5 | Local Ollama | Chunk vectors, entity similarity, predicate mapping, question embedding |
 | qwen2.5:3b | Local Ollama | Every step above when its setting is left on `"ollama"` (the code default), and `extraction_provider = "ollama"` |
 
@@ -45,7 +45,7 @@ The book's chunks are packed into work units, and every unit produces the same
 Parquet artifacts whichever provider ran it. A unit counts as finished only when
 its `jobs` row says so, never merely because its files exist.
 
-**`extraction_provider = "gemini"` (this project's `lore.toml`).** For each unit:
+**`extraction_provider = "remote"` (this project's `lore.toml`).** For each unit:
 
 - **nomic-embed-text** on local Ollama embeds every chunk (document prefix)
   first, so a stopped Ollama fails the unit before any Gemini request is spent.
@@ -114,7 +114,7 @@ rather than mixing two extractions into one graph.
 |---|---|---|
 | 1. Exact name, alias, or name variant within a book (`Holmes` ⊂ `Sherlock Holmes`) | rules | none |
 | 2. Embedding similarity | cosine distance | nomic-embed-text |
-| 3. Borderline cases | yes/no question at temperature 0 | Gemini Flash Lite (this `lore.toml`, `[lore.adjudication] provider = "gemini"`) or qwen2.5:3b (code default) |
+| 3. Borderline cases | yes/no question at temperature 0 | Gemini Flash Lite (this `lore.toml`, `[lore.adjudication] provider = "remote"`) or qwen2.5:3b (code default) |
 
 Pass 3 sends the same prompt to either model and reads the verdict the same way
 ("yes…" merges, anything else does not). The local 3B's record on this graph

@@ -59,7 +59,7 @@ def test_config_for_swaps_only_the_data_dir(tmp_path):
     cfg = config_for(base, "alice")
     assert cfg.data_dir == tmp_path / "users" / "alice"
     assert cfg.sqlite_path == tmp_path / "users" / "alice" / "lore.db"
-    assert cfg.extraction_provider == "gemini"
+    assert cfg.extraction_provider == "remote"
     assert cfg.model_dump(exclude={"data_dir"}) == base.model_dump(exclude={"data_dir"})
     assert base.data_dir == tmp_path  # the base is untouched
 

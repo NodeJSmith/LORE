@@ -172,7 +172,7 @@ async def run(label: str, only: list[str] | None, qset: str,
         print(f"library: a working copy of {data_dir} at {work}", flush=True)
     config = LoreConfig.load(ROOT / "lore.toml")
     if provider:
-        # Every model step on this provider ("gemini" in lore.toml's step
+        # Every model step on this provider ("remote" in lore.toml's step
         # settings means "the [lore.llm] remote", which this picks).
         config = config.model_copy(update={"llm": config.llm.model_copy(
             update={"provider": provider, **({"model": model} if model else {})})})

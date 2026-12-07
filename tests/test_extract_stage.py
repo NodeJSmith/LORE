@@ -28,7 +28,7 @@ def _setup(tmp_path: Path, n: int, name: str):
     base = LoreConfig.load()
     config = base.model_copy(update={
         "data_dir": tmp_path / name,
-        "extraction_provider": "gemini",
+        "extraction_provider": "remote",
         "extraction": base.extraction.model_copy(update={"work_unit_size": 2}),
         "processing": base.processing.model_copy(update={"answer_reserve": 0}),
     })

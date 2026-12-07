@@ -1,6 +1,6 @@
 """Dispatch loop: a book's work units through the extraction tier, resumably.
 
-Two tiers: "gemini" (the remote model `[lore.llm]` picks, one request per
+Two tiers: "remote" (the remote model `[lore.llm]` picks, one request per
 chunk, embeddings local) and "ollama" (fully local).
 
 Each unit is idempotent — chunk IDs are deterministic, so re-running a
@@ -150,7 +150,7 @@ def run_extraction(
 ) -> RunReport:
     """Run every (pending) unit of a book through the configured provider.
 
-    `extraction_provider = "gemini"` needs a key: `api_key`, else the
+    `extraction_provider = "remote"` needs a key: `api_key`, else the
     environment or ~/.config/lore/gemini.env. Without one this raises
     ValueError before any unit is queued. `gemini_tier_factory` is for tests.
     The removed "kaggle" tier is refused (ValueError) the same way.
@@ -165,7 +165,7 @@ def run_extraction(
     whole = heal_completed(conn, config, book_id, units) if resume else set()
     pending = [unit for unit in units if unit.unit_id not in whole]
     tier = None
-    if pending and config.extraction_provider == "gemini":
+    if pending and config.extraction_provider == "remote":
         from lore.orchestrator.local import make_gemini_tier
 
         # Built before any unit is queued, so a missing key refuses cleanly

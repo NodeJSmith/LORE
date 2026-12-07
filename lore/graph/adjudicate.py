@@ -3,7 +3,7 @@
 Embeddings are always local (nomic-embed-text on Ollama, DOCUMENT_PREFIX).
 Adjudication, the resolver's pass-3 yes/no on a borderline merge, runs on
 the local 3B (`make_ollama_pair`, the code default) or on Gemini
-(`make_gemini_pair`, `[lore.adjudication] provider = "gemini"`). Both send
+(`make_gemini_pair`, `[lore.adjudication] provider = "remote"`). Both send
 the same `_TEMPLATE` prompt and read the verdict the same way.
 
 Gemini answers are cached on disk (`AdjudicationCache`), because reloading
@@ -197,7 +197,7 @@ def _adjudication_client(config: LoreConfig, api_key: str | None,
     key = creds.key
     if not key:
         raise ValueError(
-            '[lore.adjudication] provider = "gemini" but no API key: set'
+            '[lore.adjudication] provider = "remote" but no API key: set'
             " GEMINI_API_KEY (or GOOGLE_API_KEY), or put one line"
             " `GEMINI_API_KEY=...` in ~/.config/lore/gemini.env with mode"
             ' 600. Or set provider = "ollama" to adjudicate locally.'

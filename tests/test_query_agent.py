@@ -165,13 +165,13 @@ class FakeGemini:
 
 CONFIG = LoreConfig()
 GEMINI_CONFIG = CONFIG.model_copy(update={
-    "synthesis": CONFIG.synthesis.model_copy(update={"provider": "gemini"})
+    "synthesis": CONFIG.synthesis.model_copy(update={"provider": "remote"})
 })
 SELECT_GEMINI_CONFIG = CONFIG.model_copy(update={
-    "selection": CONFIG.selection.model_copy(update={"provider": "gemini"})
+    "selection": CONFIG.selection.model_copy(update={"provider": "remote"})
 })
 BOTH_GEMINI_CONFIG = GEMINI_CONFIG.model_copy(update={
-    "selection": CONFIG.selection.model_copy(update={"provider": "gemini"})
+    "selection": CONFIG.selection.model_copy(update={"provider": "remote"})
 })
 CHOICE = TemplateChoice(template="neighbours", entities=[1])
 
@@ -986,7 +986,7 @@ async def test_an_empty_traversal_falls_back_to_every_parts_vector_passages(
 
 def test_the_evidence_budget_follows_the_synthesis_provider() -> None:
     assert evidence_budget("ollama") == MAX_EVIDENCE_CHARS == 12_000
-    assert evidence_budget("gemini") == GEMINI_EVIDENCE_CHARS
+    assert evidence_budget("remote") == GEMINI_EVIDENCE_CHARS
     assert GEMINI_EVIDENCE_CHARS > MAX_EVIDENCE_CHARS
     assert make_query_models(CONFIG, ollama=FakeOllama(CHOICE)).evidence_chars == 12_000
     gemini = make_query_models(GEMINI_CONFIG, ollama=FakeOllama(CHOICE), gemini=FakeGemini())

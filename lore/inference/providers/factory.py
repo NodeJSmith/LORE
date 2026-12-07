@@ -23,7 +23,7 @@
 `build(creds, config, site, gemini_models=...)` turns them into a TextModel.
 Gemini is the very same `GeminiClient(key, models=..., recorder=...)` each
 site always built, so its requests are byte-identical (tests/golden). The
-`[lore.<step>] provider = "gemini"` settings keep meaning "this step runs on
+`[lore.<step>] provider = "remote"` settings mean "this step runs on
 the remote model"; which remote model is decided here.
 """
 from __future__ import annotations

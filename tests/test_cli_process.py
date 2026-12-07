@@ -435,7 +435,7 @@ def test_process_with_gemini_adjudication_and_no_key_refuses_before_loading(
         result = runner.invoke(app, ["process", BOOK, "--skip-extract"])
     assert result.exit_code == 2, result.output
     assert not extract.called and not load.called
-    assert '[lore.adjudication] provider = "gemini"' in result.output
+    assert '[lore.adjudication] provider = "remote"' in result.output
     assert "no API key" in result.output
 
 
@@ -452,7 +452,7 @@ def test_process_names_both_gemini_steps_when_both_lack_a_key(
         result = runner.invoke(app, ["process", BOOK])
     assert result.exit_code == 2
     assert not extract.called
-    assert 'extraction_provider = "gemini"' in result.output
+    assert 'extraction_provider = "remote"' in result.output
     assert "[lore.adjudication]" in result.output
 
 

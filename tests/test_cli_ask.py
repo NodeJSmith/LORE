@@ -260,7 +260,7 @@ def test_gemini_uses_the_key_file_and_never_prints_the_key(env: Path) -> None:
     with patch("lore.cli.answer_question", fake), patch("lore.cli.make_query_models", spy):
         result = runner.invoke(app, ["ask", "q"])
     assert result.exit_code == 0, result.output
-    assert seen == {"provider": "gemini", "key": SECRET}
+    assert seen == {"provider": "remote", "key": SECRET}
     assert SECRET not in result.output
     assert result.output.strip().splitlines()[-1] == \
         "mode: graph via by_predicate · answered by gemini-3.1-flash-lite"

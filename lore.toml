@@ -1,14 +1,14 @@
 # LORE configuration — see lore/config.py for all keys and defaults.
 [lore]
 data_dir = "data"
-# "ollama" (fully local, zero-egress, code default) | "gemini" (one request
+# "ollama" (fully local, zero-egress, code default) | "remote" (one request
 # per chunk to the remote model [lore.llm] picks, Gemini unless set;
 # embeddings stay local on Ollama).
 # This project builds its graph with Gemini, for quality (Task R1): on 22
 # chunks judged against the text, Gemini 3.1 Flash Lite's relationships were
 # 81% supported vs a local 7B's 61%, with 1 wrong entity kind vs 56. The key
 # comes from GEMINI_API_KEY or ~/.config/lore/gemini.env (mode 600), never here.
-extraction_provider = "gemini"
+extraction_provider = "remote"
 
 [lore.ollama]
 host = "http://localhost:11434"
@@ -23,22 +23,22 @@ work_unit_size = 10
 
 # `lore ask`'s two LLM steps. Code defaults are "ollama" for both, so a
 # checkout with no key still works; this project uses Gemini for both, for
-# quality (Phase 3 Tasks 7c and 8b). "gemini" sends the question, its seed
+# quality (Phase 3 Tasks 7c and 8b). "remote" sends the question, its seed
 # entity names and its evidence passages to Google. The key comes from
 # GEMINI_API_KEY or ~/.config/lore/gemini.env (mode 600), never from here.
 [lore.selection]
-provider = "gemini"
+provider = "remote"
 
 [lore.synthesis]
-provider = "gemini"
+provider = "remote"
 
 # The resolver's borderline merge questions during `lore process`. Code
 # default "ollama"; the local 3B answered against the truth on this graph
-# (lore/graph/loader.py). "gemini" sends the same prompt (two names, kinds,
+# (lore/graph/loader.py). "remote" sends the same prompt (two names, kinds,
 # aliases, one evidence sentence) and caches every answer in
 # data/adjudication/answers.json, so a reload spends zero requests.
 [lore.adjudication]
-provider = "gemini"
+provider = "remote"
 
 # Record ambiguous bare surnames during `lore process`; `lore disambiguate`
 # answers them in one Gemini request (12/12 on the eval), and the next

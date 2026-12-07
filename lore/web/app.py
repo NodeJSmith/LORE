@@ -222,7 +222,7 @@ def _quota(config: LoreConfig, multi: bool = False) -> dict:
     now = datetime.now(GOOGLE_DAY_ZONE)
     midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0,
                                                   microsecond=0)
-    if config.synthesis.provider != "gemini":
+    if config.synthesis.provider != "remote":
         return {"provider": "local", "models": [], "resets_at": midnight.isoformat()}
     if not multi and config.llm.provider == "openai_compatible":
         # A self-hosted server: nothing billed, no ledger.

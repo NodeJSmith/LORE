@@ -306,7 +306,7 @@ def _intro_model(config: LoreConfig):
     from lore.inference import key_scope
     from lore.inference.providers import factory as providers
 
-    if config.selection.provider != "gemini" or not config.selection.models:
+    if config.selection.provider != "remote" or not config.selection.models:
         return None
     if not providers.on_gemini(config):
         # Claude, OpenAI or a paid Gemini plan: no free-tier cap, only the

@@ -172,7 +172,7 @@ class LoadStage:
 
     def run(self, ctx: StageContext, job_ctl: JobCtl) -> None:
         job_ctl.advance(0)
-        if ctx.config.adjudication.provider == "gemini":
+        if ctx.config.adjudication.provider == "remote":
             job_ctl.spend_check()
         # Real progress: the resolver reports one step per mention (each may
         # embed on a CPU), so the row reads e.g. 340 / 2,900, not 0 / 1 for

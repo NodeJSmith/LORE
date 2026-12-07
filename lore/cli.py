@@ -806,11 +806,11 @@ def _graph_build_key(
     """
     settings: list[str] = []
     alternatives: list[str] = []
-    if extracting and config.extraction_provider == "gemini":
-        settings.append('extraction_provider = "gemini"')
+    if extracting and config.extraction_provider == "remote":
+        settings.append('extraction_provider = "remote"')
         alternatives.append('extraction_provider = "ollama"')
-    if loading and config.adjudication.provider == "gemini":
-        settings.append('[lore.adjudication] provider = "gemini"')
+    if loading and config.adjudication.provider == "remote":
+        settings.append('[lore.adjudication] provider = "remote"')
         alternatives.append('[lore.adjudication] provider = "ollama"')
     if not settings:
         return None
@@ -900,7 +900,7 @@ def _load_book_sync(config: LoreConfig, conn, book_id: str, api_key: str | None 
     # questions here is the reason adjudication moved to Gemini.
     first_person = None
     close_first_person = None
-    if config.adjudication.provider == "gemini":
+    if config.adjudication.provider == "remote":
         embed, adjudicate, aclose = make_gemini_pair(config, api_key)
         try:
             first_person, close_first_person = make_gemini_first_person(config, api_key)
@@ -971,7 +971,7 @@ class _RunExtractionStage:
             on_event=lambda message: typer.echo(f"       {message}"),
             api_key=self._api_key,
         )
-        if self._config.extraction_provider == "gemini" and self.report.stopped_reason:
+        if self._config.extraction_provider == "remote" and self.report.stopped_reason:
             # Loading a half-extracted book would spend adjudication requests
             # on questions the finished book asks differently.
             raise QuotaStop(self.report.stopped_reason)
@@ -1034,7 +1034,7 @@ def default_stages(config: LoreConfig, *, skip_extract: bool = False,
             extract_stage = (
                 ExtractStage(api_key=api_key,
                              on_event=lambda m: typer.echo(f"       {m}"))
-                if config.extraction_provider == "gemini" else
+                if config.extraction_provider == "remote" else
                 _RunExtractionStage(config, resume=resume, api_key=api_key))
         stages.append(extract_stage)
     load_stage = LoadStage(
@@ -1113,7 +1113,7 @@ def process(
     Note: even with --skip-extract, loading re-runs the resolver's
     adjudication against whatever the graph already holds, so a reload
     still does real work — it is not instantaneous. On the local model that
-    is real LLM work; on Gemini ([lore.adjudication] provider = "gemini")
+    is real LLM work; on Gemini ([lore.adjudication] provider = "remote")
     answered questions come from data/adjudication/answers.json and only
     new ones spend requests.
     """
@@ -1223,7 +1223,7 @@ def process(
     elif config.adjudication.provider == "ollama":
         typer.echo(
             "first-person speaker resolution skipped — it runs only with"
-            ' [lore.adjudication] provider = "gemini"'
+            ' [lore.adjudication] provider = "remote"'
         )
     if report.dropped_mentions:
         typer.echo(
@@ -1486,7 +1486,7 @@ def ask(
     Note: every question makes at least two LLM calls (choosing how to
     search, then writing the answer), so this is not instantaneous. Each
     runs on the local model unless lore.toml sets [lore.selection] or
-    [lore.synthesis] provider = "gemini" (this project's lore.toml sets
+    [lore.synthesis] provider = "remote" (this project's lore.toml sets
     both), which sends the question, its seed entity names and its evidence
     passages to Google.
 
@@ -1509,7 +1509,7 @@ def ask(
     creds = None
     remote = [f"[lore.{name}]" for name, section in (
         ("selection", config.selection), ("synthesis", config.synthesis))
-        if section.provider == "gemini"]
+        if section.provider == "remote"]
     if remote and config.llm.provider != "gemini":
         creds = _llm_credentials(config, "ask")
         api_key = creds.key
@@ -1523,7 +1523,7 @@ def ask(
             # Never fall back to the local model: the user chose Gemini, and
             # a silent downgrade would hide the quality drop.
             typer.echo(
-                f'{" and ".join(remote)} provider = "gemini" but no API key:'
+                f'{" and ".join(remote)} provider = "remote" but no API key:'
                 " set GEMINI_API_KEY (or GOOGLE_API_KEY), or put one line"
                 " `GEMINI_API_KEY=...` in ~/.config/lore/gemini.env with mode"
                 ' 600. Or set provider = "ollama" to run that step locally.'

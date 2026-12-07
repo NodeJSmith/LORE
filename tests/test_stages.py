@@ -87,7 +87,7 @@ def test_load_stage_other_errors_fail_the_job(env) -> None:
 def test_load_stage_stops_at_the_answer_reserve(env) -> None:
     config, conn = env
     config = config.model_copy(update={
-        "adjudication": config.adjudication.model_copy(update={"provider": "gemini"}),
+        "adjudication": config.adjudication.model_copy(update={"provider": "remote"}),
         "processing": config.processing.model_copy(update={"answer_reserve": 10**9}),
     })
     calls = []

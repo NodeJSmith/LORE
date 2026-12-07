@@ -222,9 +222,9 @@ class GeminiExtractionProvider:
                 self.answered_by.add(model)
             raise
         except GeminiQuotaError as exc:
-            raise QuotaHalted(f"Gemini cannot extract right now: {exc}") from exc
+            raise QuotaHalted(f"The remote model cannot extract right now: {exc}") from exc
         except GeminiError as exc:
-            raise ExtractionHalted(f"Gemini cannot extract right now: {exc}") from exc
+            raise ExtractionHalted(f"The remote model cannot extract right now: {exc}") from exc
         # Read with no await since the call returned, so it is this
         # request's model even with others in flight on the same client.
         if self._client.last_model:
@@ -420,7 +420,7 @@ def make_gemini_tier(config: LoreConfig, api_key: str | None = None) -> GeminiTi
         config, api_key, local=lambda: resolve_api_key(key_file=default_key_file()))
     if not creds.key:
         raise ValueError(missing_gemini_key_message(
-            ['extraction_provider = "gemini"'],
+            ['extraction_provider = "remote"'],
             'set extraction_provider = "ollama"',
         ))
     gemini = creds.provider == providers.GEMINI

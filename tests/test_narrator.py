@@ -733,7 +733,7 @@ def test_load_book_sync_wires_the_gemini_speaker_resolver(tmp_path, monkeypatch)
     config = LoreConfig.load(tmp_path / "absent.toml").model_copy(
         update={"data_dir": tmp_path / "data"})
     config = config.model_copy(update={
-        "adjudication": config.adjudication.model_copy(update={"provider": "gemini"})})
+        "adjudication": config.adjudication.model_copy(update={"provider": "remote"})})
     seen: dict = {}
 
     def fake_pair(cfg, api_key=None, **kwargs):

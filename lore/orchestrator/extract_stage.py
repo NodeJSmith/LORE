@@ -55,9 +55,9 @@ class ExtractStage:
         config = ctx.config
         if config.extraction_provider == "kaggle":
             raise ValueError(KAGGLE_REMOVED)
-        if config.extraction_provider != "gemini":
+        if config.extraction_provider != "remote":
             raise ValueError(
-                'resumable processing needs extraction_provider = "gemini"')
+                'resumable processing needs extraction_provider = "remote"')
         units = self._units(ctx)
         # Completed units whose files a crash damaged are demoted and redone.
         completed = heal_completed(ctx.conn, config, ctx.book_id, units)

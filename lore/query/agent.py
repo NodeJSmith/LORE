@@ -154,7 +154,7 @@ GEMINI_EVIDENCE_CHARS = 36_000
 
 def evidence_budget(provider: str) -> int:
     """Characters of passages synthesis may read, by who writes the answer."""
-    return GEMINI_EVIDENCE_CHARS if provider == "gemini" else MAX_EVIDENCE_CHARS
+    return GEMINI_EVIDENCE_CHARS if provider == "remote" else MAX_EVIDENCE_CHARS
 
 
 @dataclass(frozen=True)
@@ -250,7 +250,7 @@ def make_query_models(
     about `make_ollama_pair`'s DOCUMENT_PREFIX embedder and about QUERY_PREFIX
     being applied exactly once, in `seed.embed_question`.
 
-    With either step on "gemini" and neither a key nor a client, this raises
+    With either step on "remote" and neither a key nor a client, this raises
     rather than quietly using the local model: that would hide the quality
     drop the user opted out of.
 
@@ -267,7 +267,7 @@ def make_query_models(
     """
     remote_steps = [name for name, section in (("selection", config.selection),
                                                ("synthesis", config.synthesis))
-                    if section.provider == "gemini"]
+                    if section.provider == "remote"]
     if (credentials is None and remote_steps and gemini is None
             and providers.active_provider(config) != providers.GEMINI):
         credentials = providers.credentials(config)  # local mode's [lore.llm]
@@ -277,7 +277,7 @@ def make_query_models(
     if remote_steps and gemini is None and not api_key:
         # Checked before any client opens, so a refusal leaks nothing.
         sections = " and ".join(f"[lore.{name}]" for name in remote_steps)
-        raise ValueError(f'{sections} provider = "gemini" needs an API key')
+        raise ValueError(f'{sections} provider = "remote" needs an API key')
     embedder = make_query_embedder(config, ollama=ollama)
     # The one provider the embedder built (or was given): generators share it.
     local = embedder.provider
@@ -299,7 +299,7 @@ def make_query_models(
 
     embed = embedder.embed
 
-    if config.selection.provider == "gemini":
+    if config.selection.provider == "remote":
         selector = remote(config.selection.models, "select")
 
         async def select(prompt: str, schema: type[BaseModel]) -> BaseModel:
@@ -314,7 +314,7 @@ def make_query_models(
         def selection_model() -> str | None:
             return config.ollama.model
 
-    if config.synthesis.provider == "gemini":
+    if config.synthesis.provider == "remote":
         writer = remote(config.synthesis.models)
 
         async def synthesize_with(prompt: str, schema: type[BaseModel], *,

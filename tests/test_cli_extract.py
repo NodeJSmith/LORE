@@ -94,7 +94,7 @@ def test_extract_on_gemini_without_a_key_refuses_before_any_unit(
         result = runner.invoke(app, ["extract", BOOK])
     assert result.exit_code == 2, result.output
     assert not run.called
-    assert 'extraction_provider = "gemini"' in result.output
+    assert 'extraction_provider = "remote"' in result.output
     assert "no API key" in result.output and "gemini.env" in result.output
 
 
@@ -155,7 +155,7 @@ def test_an_old_kaggle_lore_toml_gets_a_clear_message_not_a_crash(
     assert result.exit_code == 1, result.output
     assert result.exception is None or isinstance(result.exception, SystemExit)
     assert 'extraction_provider = "kaggle" is no longer supported' in result.output
-    assert '"gemini"' in result.output and '"ollama"' in result.output
+    assert '"remote"' in result.output and '"ollama"' in result.output
     conn = open_db(tmp_path / "data" / "lore.db")
     assert conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
     conn.close()

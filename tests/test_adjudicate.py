@@ -340,7 +340,7 @@ def test_load_book_sync_uses_the_gemini_pair_when_configured(tmp_path, monkeypat
     config = LoreConfig.load(tmp_path / "absent.toml")
     config = config.model_copy(update={
         "data_dir": tmp_path / "data",
-        "adjudication": config.adjudication.model_copy(update={"provider": "gemini"}),
+        "adjudication": config.adjudication.model_copy(update={"provider": "remote"}),
     })
     config.ensure_dirs()
     built: dict = {}

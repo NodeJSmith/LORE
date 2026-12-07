@@ -123,7 +123,7 @@ def test_requests_land_in_each_users_own_ledger_and_usage(base, sessions, keys):
 def test_two_users_budgets_are_independent(base, monkeypatch):
     from lore.mcp.tools import _check_synthesis_budget
     cfg = base.model_copy(update={"synthesis": base.synthesis.model_copy(
-        update={"provider": "gemini"})})
+        update={"provider": "remote"})})
     alice, bob = config_for(cfg, "alice"), config_for(cfg, "bob")
     assert alice.sqlite_path != bob.sqlite_path  # config_for points each at their own lore.db
     conn = open_db(alice.sqlite_path)

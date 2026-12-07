@@ -81,9 +81,9 @@ def test_save_overrides_lore_toml_for_every_step_and_delete_restores_it(tmp_path
     effective = with_saved_llm(config)
     assert (effective.llm.provider, effective.llm.base_url, effective.llm.model) == (
         "openai_compatible", BASE, "qwen-28b")
-    assert effective.extraction_provider == "gemini"  # i.e. "the [lore.llm] model"
+    assert effective.extraction_provider == "remote"  # i.e. "the [lore.llm] model"
     assert {effective.selection.provider, effective.synthesis.provider,
-            effective.adjudication.provider} == {"gemini"}
+            effective.adjudication.provider} == {"remote"}
     creds = factory.credentials(effective)
     assert (creds.provider, creds.key, creds.base_url) == ("openai_compatible", KEY, BASE)
     assert LoreConfig.load(tmp_path / "none.toml").llm.provider == "gemini"  # another data dir
@@ -100,7 +100,7 @@ def test_load_applies_the_saved_choice(tmp_path, home, monkeypatch):
     data.mkdir()
     saved_llm_path(data).write_text(json.dumps({"base_url": BASE, "model": "m"}))
     cfg = LoreConfig.load(tmp_path / "none.toml")
-    assert (cfg.llm.provider, cfg.synthesis.provider) == ("openai_compatible", "gemini")
+    assert (cfg.llm.provider, cfg.synthesis.provider) == ("openai_compatible", "remote")
     assert cfg.file_config.llm.provider == "gemini"
     monkeypatch.setenv("LORE_MULTI_USER", "1")  # never in multi mode
     assert LoreConfig.load(tmp_path / "none.toml").llm.provider == "gemini"
@@ -204,4 +204,4 @@ def test_upload_with_only_a_local_model_saved_processes_on_it(tmp_path, home):
     r = send(c, epub_bytes(tmp_path), "Book.epub", world="Local")
     assert r.status_code == 202, r.text
     assert wait_job(config, r.json()["book_id"]).state == jobs.DONE
-    assert seen == [("openai_compatible", "gemini", BASE)]
+    assert seen == [("openai_compatible", "remote", BASE)]

@@ -58,10 +58,10 @@ with no key and no network still works. **This project's `lore.toml` puts
 both on Gemini Flash Lite**, for quality:
 
     [lore.selection]
-    provider = "gemini"   # code default "ollama"
+    provider = "remote"   # code default "ollama"
 
     [lore.synthesis]
-    provider = "gemini"   # code default "ollama"
+    provider = "remote"   # code default "ollama"
     # either section also takes models = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"]
 
 Measured on the frozen questions: Gemini honoured 24 of 24 search choices,
@@ -118,8 +118,8 @@ With `llama-server` (e.g. `llama-server -m qwen-28b-q4_k_m.gguf --port 8080
 
 ```toml
 [lore]
-# "gemini" in these settings means "the [lore.llm] model", whichever it is.
-extraction_provider = "gemini"
+# "remote" in these settings means "the [lore.llm] model", whichever it is (older files say "gemini", read the same way).
+extraction_provider = "remote"
 
 [lore.llm]
 provider = "openai_compatible"
@@ -131,13 +131,13 @@ concurrency = 1             # requests in flight at once; 1 for one GPU
 #                           # 4096 suits small models, which sometimes repeat themselves to the cap
 
 [lore.selection]
-provider = "gemini"
+provider = "remote"
 
 [lore.synthesis]
-provider = "gemini"
+provider = "remote"
 
 [lore.adjudication]
-provider = "gemini"
+provider = "remote"
 ```
 
 Then extraction, entity disambiguation and synonyms, story beats, the codex,

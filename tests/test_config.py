@@ -136,7 +136,7 @@ def test_synthesis_can_opt_into_gemini_from_toml(tmp_path: Path) -> None:
     toml = tmp_path / "lore.toml"
     toml.write_text('[lore.synthesis]\nprovider = "gemini"\nmodels = ["gemini-3.5-flash-lite"]\n')
     cfg = LoreConfig.load(toml)
-    assert cfg.synthesis.provider == "gemini"
+    assert cfg.synthesis.provider == "remote"
     assert cfg.synthesis.models == ["gemini-3.5-flash-lite"]
 
 
@@ -173,7 +173,7 @@ def test_selection_can_opt_into_gemini_from_toml(tmp_path: Path) -> None:
     toml = tmp_path / "lore.toml"
     toml.write_text('[lore.selection]\nprovider = "gemini"\nmodels = ["gemini-3.5-flash-lite"]\n')
     cfg = LoreConfig.load(toml)
-    assert cfg.selection.provider == "gemini"
+    assert cfg.selection.provider == "remote"
     assert cfg.selection.models == ["gemini-3.5-flash-lite"]
     assert cfg.synthesis.provider == "ollama", "the two steps switch independently"
 
@@ -202,18 +202,18 @@ def test_the_committed_lore_toml_puts_both_query_steps_on_gemini() -> None:
     # The user's decision (Task 8b): quality over running locally. The code
     # defaults above stay "ollama"; only the committed project config opts in.
     cfg = LoreConfig.load(Path(__file__).parent.parent / "lore.toml")
-    assert cfg.selection.provider == "gemini"
-    assert cfg.synthesis.provider == "gemini"
+    assert cfg.selection.provider == "remote"
+    assert cfg.synthesis.provider == "remote"
 
 
 # --- Task R1: Gemini for the graph build -----------------------------------
 
-def test_extraction_provider_accepts_gemini_and_rejects_unknown(tmp_path: Path) -> None:
+def test_extraction_provider_accepts_remote_and_rejects_unknown(tmp_path: Path) -> None:
     import pytest
 
     toml = tmp_path / "lore.toml"
-    toml.write_text('[lore]\nextraction_provider = "gemini"\n')
-    assert LoreConfig.load(toml).extraction_provider == "gemini"
+    toml.write_text('[lore]\nextraction_provider = "remote"\n')
+    assert LoreConfig.load(toml).extraction_provider == "remote"
     toml.write_text('[lore]\nextraction_provider = "openai"\n')
     with pytest.raises(Exception) as exc:
         LoreConfig.load(toml)
@@ -240,7 +240,7 @@ def test_adjudication_can_opt_into_gemini_and_refuses_unknowns(tmp_path: Path) -
     toml = tmp_path / "lore.toml"
     toml.write_text('[lore.adjudication]\nprovider = "gemini"\nmodels = ["gemini-3.5-flash-lite"]\n')
     cfg = LoreConfig.load(toml)
-    assert cfg.adjudication.provider == "gemini"
+    assert cfg.adjudication.provider == "remote"
     assert cfg.adjudication.models == ["gemini-3.5-flash-lite"]
     for bad in ('provider = "openai"', 'provider = "gemini"\napi_key = "AIza-secret"'):
         toml.write_text(f"[lore.adjudication]\n{bad}\n")
@@ -252,8 +252,8 @@ def test_the_committed_lore_toml_builds_the_graph_with_gemini() -> None:
     # The user's decision (Task R1): quality over running locally, for the
     # graph build too. Code defaults stay local.
     cfg = LoreConfig.load(Path(__file__).parent.parent / "lore.toml")
-    assert cfg.extraction_provider == "gemini"
-    assert cfg.adjudication.provider == "gemini"
+    assert cfg.extraction_provider == "remote"
+    assert cfg.adjudication.provider == "remote"
     assert cfg.disambiguation.enabled is True
 
 
@@ -272,3 +272,16 @@ def test_the_env_points_embeddings_at_an_openai_compatible_server(tmp_path: Path
     cfg = LoreConfig.load(tmp_path / "missing.toml")
     assert cfg.ollama.embed_base_url == "http://gw/v1"
     assert cfg.extraction.embed_model_ollama == "qwen3-embedding"
+
+
+def test_the_old_gemini_spelling_of_a_step_provider_reads_as_remote(tmp_path: Path) -> None:
+    toml = tmp_path / "lore.toml"
+    toml.write_text('[lore]\nextraction_provider = "gemini"\n'
+                    '[lore.selection]\nprovider = "gemini"\n'
+                    '[lore.synthesis]\nprovider = "gemini"\n'
+                    '[lore.adjudication]\nprovider = "gemini"\n'
+                    '[lore.llm]\nprovider = "gemini"\n')
+    cfg = LoreConfig.load(toml)
+    assert (cfg.extraction_provider, cfg.selection.provider, cfg.synthesis.provider,
+            cfg.adjudication.provider) == ("remote",) * 4
+    assert cfg.llm.provider == "gemini"  # the remote model itself keeps its real name
