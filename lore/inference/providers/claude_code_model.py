@@ -41,6 +41,7 @@ from lore.inference.providers.base import (
     ProviderKeyError,
     ProviderOutputError,
     ProviderQuotaError,
+    ProviderRefusal,
     ProviderTransportError,
 )
 from lore.inference.providers.schema import decode, strict_schema
@@ -51,6 +52,11 @@ SYSTEM_PROMPT = "Follow the user's instructions exactly. Reply with only what th
 MAX_TURNS = 3
 _LIMIT = re.compile(r"(usage|rate|session|weekly)\s*limit|hit your .*limit", re.IGNORECASE)
 _AUTH = re.compile(r"authenticat|log ?in|credential|401|403", re.IGNORECASE)
+# The CLI reports a usage-policy refusal as an error result, not a stop reason:
+# "API Error: <model> can't help with this. ... anthropic.com/legal/aup ...
+# Details: `[bio]`".
+_REFUSAL = re.compile(r"anthropic\.com/legal/aup|can.t help with this", re.IGNORECASE)
+_REFUSAL_CATEGORY = re.compile(r"Details:\s*`\[(\w+)\]`")
 
 Usage = Callable[[str, str, int, int], None]
 
@@ -171,6 +177,13 @@ class ClaudeCodeTextModel:
 
 
 def _map_error(message: str, model: str) -> BaseException:
+    if _REFUSAL.search(message):
+        found = _REFUSAL_CATEGORY.search(message)
+        category = found.group(1) if found else None
+        return ProviderRefusal(
+            f"{model} declined this request"
+            + (f" (category: {category})" if category else "") + ".",
+            provider=CLAUDE_CODE, model=model, category=category)
     if _LIMIT.search(message):
         return ProviderQuotaError(
             f"{model}: the Claude subscription's usage limit was reached ({message[:200]}).",
